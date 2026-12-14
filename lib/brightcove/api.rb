@@ -61,14 +61,12 @@ module Brightcove
     end
 
     def self.request(method, url, body = {})
-      connection = Excon.new(url)
       response =
-        connection.request(
-          method: method,
-          headers: {
-            "Authorization" => "Bearer #{access_token}",
-          },
-          body: body.to_json,
+        connection.run_request(
+          method,
+          url,
+          body.to_json,
+          { "Authorization" => "Bearer #{access_token}" },
         )
 
       return true if response.status == 204
@@ -83,20 +81,24 @@ module Brightcove
             )
     end
 
+    def self.connection
+      Faraday.new { |f| f.adapter FinalDestination::FaradayAdapter }
+    end
+
     def self.access_token
       Discourse.redis.get(REDIS_KEY) || acquire_token
     end
 
     def self.acquire_token
       response =
-        Excon.post(
+        connection.post(
           OAUTH_ENDPOINT,
-          headers: {
+          URI.encode_www_form(grant_type: "client_credentials"),
+          {
             "Authorization" =>
               "Basic #{Base64.strict_encode64("#{SiteSetting.brightcove_client_id}:#{SiteSetting.brightcove_client_secret}")}",
             "Content-Type" => "application/x-www-form-urlencoded",
           },
-          body: URI.encode_www_form(grant_type: "client_credentials"),
         )
 
       if response.status != 200
