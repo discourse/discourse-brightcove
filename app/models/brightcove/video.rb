@@ -41,14 +41,14 @@ end
 # Table name: brightcove_videos
 #
 #  id                :bigint           not null, primary key
-#  video_id          :string           not null
-#  state             :string           not null
-#  secret_access_key :string
 #  api_request_url   :string
 #  callback_key      :string
+#  secret_access_key :string
+#  state             :string           not null
+#  tombstoned_at     :datetime
 #  created_at        :datetime
 #  user_id           :integer
-#  tombstoned_at     :datetime
+#  video_id          :string           not null
 #
 # Indexes
 #

@@ -61,26 +61,28 @@ module Brightcove
     end
 
     def self.request(method, url, body = {})
-      connection = Excon.new(url)
+      uri = URI(url)
       response =
-        connection.request(
-          method: method,
-          headers: {
-            "Authorization" => "Bearer #{access_token}",
-          },
-          body: body.to_json,
-        )
+        FinalDestination::HTTP.start(
+          uri.hostname,
+          uri.port,
+          use_ssl: uri.is_a?(URI::HTTPS),
+        ) do |http|
+          http.send_request(
+            method.to_s.upcase,
+            uri.request_uri,
+            body.to_json,
+            { "Authorization" => "Bearer #{access_token}" },
+          )
+        end
 
-      return true if response.status == 204
+      return true if response.code.to_i == 204
 
-      if [200, 201].include?(response.status)
+      if [200, 201].include?(response.code.to_i)
         return JSON.parse(response.body, symbolize_names: true)
       end
 
-      raise ApiError.new(
-              "Brightcove Error #{response.status}: #{response.body}",
-              status: response.status,
-            )
+      raise ApiError.new("Brightcove Error #{response.code.to_i}", status: response.code.to_i)
     end
 
     def self.access_token
@@ -89,20 +91,19 @@ module Brightcove
 
     def self.acquire_token
       response =
-        Excon.post(
-          OAUTH_ENDPOINT,
-          headers: {
+        FinalDestination::HTTP.post(
+          URI(OAUTH_ENDPOINT),
+          URI.encode_www_form({ grant_type: "client_credentials" }),
+          {
             "Authorization" =>
               "Basic #{Base64.strict_encode64("#{SiteSetting.brightcove_client_id}:#{SiteSetting.brightcove_client_secret}")}",
-            "Content-Type" => "application/x-www-form-urlencoded",
-          },
-          body: URI.encode_www_form(grant_type: "client_credentials"),
+          }.merge({ "Content-Type" => "application/x-www-form-urlencoded" }),
         )
 
-      if response.status != 200
+      if response.code.to_i != 200
         raise ApiError.new(
-                "Error acquiring access token: #{response.status}",
-                status: response.status,
+                "Error acquiring access token: #{response.code.to_i}",
+                status: response.code.to_i,
               )
       end
       data = JSON.parse(response.body, symbolize_names: true)
