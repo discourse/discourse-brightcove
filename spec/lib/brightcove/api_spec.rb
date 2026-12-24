@@ -39,7 +39,7 @@ describe Brightcove::API do
       expect(auth_stub).to have_been_requested.once
     end
 
-    it "handles errors" do
+    it "raises an API error when the token request fails" do
       auth_stub.response.status = 403
       expect { described_class.acquire_token }.to raise_exception(Brightcove::ApiError)
     end

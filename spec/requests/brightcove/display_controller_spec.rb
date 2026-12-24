@@ -18,7 +18,7 @@ RSpec.describe Brightcove::DisplayController do
     )
   end
 
-  it "works" do
+  it "responds successfully for a ready video" do
     get "/brightcove/video/#{video.video_id}"
     expect(response.status).to eq(200)
   end
